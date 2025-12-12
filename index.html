@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curriculum Viewer</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #1f3a3a 0%, #0d2d2d 100%);
+            color: #fff;
+            padding-top: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.3);
+            transition: margin-left 0.3s ease;
+            overflow-y: auto;
+            position: relative;
+            z-index: 1000;
+        }
+
+        #sidebar.collapsed {
+            margin-left: -280px;
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            margin-bottom: 10px;
+        }
+
+        #sidebar h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #10b981;
+            padding-left: 15px;
+        }
+
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: #10b981;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            padding: 10px;
+        }
+
+        .toggle-btn:hover {
+            transform: scale(1.15);
+            color: #059669;
+        }
+
+        .menu-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+        }
+
+        .menu-item:hover {
+            background: rgba(16, 185, 129, 0.1);
+            border-left-color: #10b981;
+            transform: translateX(5px);
+        }
+
+        .menu-item.active {
+            background: rgba(16, 185, 129, 0.25);
+            border-left-color: #10b981;
+            font-weight: 600;
+        }
+
+        #content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #f8fafb;
+        }
+
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid #10b981;
+        }
+
+        .search-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid #10b981;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .student-card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-left: 5px solid #10b981;
+        }
+
+        .student-card:hover {
+            box-shadow: 0 5px 20px rgba(16, 185, 129, 0.25);
+            transform: translateY(-3px);
+        }
+
+        .student-card.hidden {
+            display: none;
+        }
+
+        .student-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1f3a3a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            font-weight: 600;
+            padding: 15px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tr:hover {
+            background: #f0fdf4;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            border: none;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+            color: white;
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        h1, h2, h3, h4 {
+            color: #1f3a3a;
+        }
+
+        .hamburger-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .hamburger-overlay.active {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar {
+                position: fixed;
+                height: 100vh;
+                z-index: 1000;
+            }
+            #content {
+                padding: 20px;
+            }
+            .content-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            .content-header .btn {
+                width: 100%;
+            }
+        }
+
+        /* Login / Register overlay */
+        #authWrapper {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1f2933 0%, #0d2d2d 100%);
+            z-index: 2000;
+        }
+
+        .auth-card {
+            background: #f9fafb;
+            padding: 30px 30px 25px;
+            border-radius: 12px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
+            width: 100%;
+            max-width: 380px;
+        }
+
+        .auth-card h2 {
+            margin-bottom: 10px;
+            color: #111827;
+        }
+
+        .auth-card p {
+            margin-bottom: 20px;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .auth-field {
+            margin-bottom: 15px;
+        }
+
+        .auth-field label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            color: #4b5563;
+        }
+
+        .auth-field input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 0.9rem;
+        }
+
+        .auth-field input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+        }
+
+        .auth-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .auth-toggle {
+            text-align: center;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+
+        .auth-toggle button {
+            background: none;
+            border: none;
+            color: #10b981;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- AUTH OVERLAY -->
+    <div id="authWrapper">
+        <div class="auth-card" id="loginCard">
+            <h2><i class="fas fa-lock"></i> Admin Login</h2>
+            <p>Sign in to manage the curriculum.</p>
+            <div class="auth-field">
+                <label for="loginEmail">Email</label>
+                <input type="email" id="loginEmail" placeholder="admin@example.com">
+            </div>
+            <div class="auth-field">
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" placeholder="Enter password">
+            </div>
+            <div class="auth-actions">
+                <button class="btn btn-success" id="loginBtn">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+            <div class="auth-toggle">
+                New admin? 
+                <button type="button" id="showRegisterBtn">Register here</button>
+            </div>
+        </div>
+
+        <div class="auth-card hidden" id="registerCard">
+            <h2><i class="fas fa-user-shield"></i> Register Admin</h2>
+            <p>Create a new admin account.</p>
+            <div class="auth-field">
+                <label for="registerEmail">Email</label>
+                <input type="email" id="registerEmail" placeholder="admin@example.com">
+            </div>
+            <div class="auth-field">
+                <label for="registerPassword">Password</label>
+                <input type="password" id="registerPassword" placeholder="Minimum 6 characters">
+            </div>
+            <div class="auth-actions">
+                <button class="btn btn-primary" id="registerBtn">
+                    <i class="fas fa-user-plus"></i> Register
+                </button>
+                <button class="btn btn-secondary" id="cancelRegisterBtn">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="hamburger-overlay" id="hamburgerOverlay"></div>
+    
+    <div class="main-container hidden" id="appContainer">
+        <div id="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-graduation-cap"></i> Curriculum</h2>
+                <button class="toggle-btn" id="toggleSidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            <div class="menu-item" data-year="year1"><i class="fas fa-book"></i> 1st Year</div>
+            <div class="menu-item" data-year="year2"><i class="fas fa-book"></i> 2nd Year</div>
+            <div class="menu-item" data-year="year3"><i class="fas fa-book"></i> 3rd Year</div>
+            <div class="menu-item" data-year="year4"><i class="fas fa-book"></i> 4th Year</div>
+
+            <!-- EXTRA MENU ITEMS -->
+            <div class="menu-item" id="sidebarRegisterAdmin">
+                <i class="fas fa-user-shield"></i> Register new admin
+            </div>
+            <div class="menu-item" id="sidebarLogout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </div>
+        </div>
+
+        <div id="content">
+            <div class="no-data">
+                <i class="fas fa-arrow-left" style="font-size: 2rem; color: #10b981; margin-bottom: 10px; display: block;"></i>
+                Select a year on the left
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+    
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { 
+    getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc
+} from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut
+} from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAE7K9Ab3xI9JWlhyl2nSDCnANl772zeqo",
+    authDomain: "curricullum-1e99d.firebaseapp.com",
+    projectId: "curricullum-1e99d",
+    storageBucket: "curricullum-1e99d.firebasestorage.app",
+    messagingSenderId: "1060802803424",
+    appId: "1:1060802803424:web:a7b2678cddaacf92574285"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+// --- AUTH ELEMENTS ---
+const authWrapper = document.getElementById('authWrapper');
+const appContainer = document.getElementById('appContainer');
+const loginCard = document.getElementById('loginCard');
+const registerCard = document.getElementById('registerCard');
+
+const loginEmail = document.getElementById('loginEmail');
+const loginPassword = document.getElementById('loginPassword');
+const loginBtn = document.getElementById('loginBtn');
+
+const registerEmail = document.getElementById('registerEmail');
+const registerPassword = document.getElementById('registerPassword');
+const registerBtn = document.getElementById('registerBtn');
+const showRegisterBtn = document.getElementById('showRegisterBtn');
+const cancelRegisterBtn = document.getElementById('cancelRegisterBtn');
+
+const sidebarRegisterAdmin = document.getElementById('sidebarRegisterAdmin');
+const sidebarLogout = document.getElementById('sidebarLogout');
+
+// --- AUTH EVENTS ---
+showRegisterBtn?.addEventListener('click', () => {
+    loginCard?.classList.add('hidden');
+    registerCard?.classList.remove('hidden');
+});
+
+cancelRegisterBtn?.addEventListener('click', () => {
+    registerCard?.classList.add('hidden');
+    loginCard?.classList.remove('hidden');
+});
+
+async function registerAdmin(email, password) {
+    if (!email || !password) {
+        Swal?.fire('Error', 'Please enter email and password.', 'error');
+        return;
+    }
+    try {
+        Swal?.showLoading();
+        await createUserWithEmailAndPassword(auth, email, password);
+        Swal?.close();
+        Swal?.fire('Success', 'New admin registered successfully.', 'success');
+        registerEmail.value = '';
+        registerPassword.value = '';
+        registerCard?.classList.add('hidden');
+        loginCard?.classList.remove('hidden');
+    } catch (err) {
+        Swal?.close();
+        Swal?.fire('Registration failed', err.message, 'error');
+    }
+}
+
+registerBtn?.addEventListener('click', () => {
+    registerAdmin(registerEmail.value.trim(), registerPassword.value.trim());
+});
+
+sidebarRegisterAdmin?.addEventListener('click', async () => {
+    const { value: formValues } = await Swal?.fire({
+        title: 'Register new admin',
+        html: '<input id="swalEmail" class="swal2-input" placeholder="Email">' +
+              '<input id="swalPassword" class="swal2-input" placeholder="Password" type="password">',
+        focusConfirm: false,
+        showCancelButton: true,
+        preConfirm: () => {
+            const email = document.getElementById('swalEmail').value;
+            const password = document.getElementById('swalPassword').value;
+            if (!email || !password) {
+                Swal?.showValidationMessage('Both email and password are required');
+                return false;
+            }
+            return { email, password };
+        }
+    });
+    if (formValues) {
+        await registerAdmin(formValues.email, formValues.password);
+    }
+});
+
+loginBtn?.addEventListener('click', async () => {
+    const email = loginEmail.value.trim();
+    const password = loginPassword.value.trim();
+    if (!email || !password) {
+        Swal?.fire('Error', 'Please enter email and password.', 'error');
+        return;
+    }
+    try {
+        Swal?.showLoading();
+        await signInWithEmailAndPassword(auth, email, password);
+        Swal?.close();
+    } catch (err) {
+        Swal?.close();
+        Swal?.fire('Login failed', err.message, 'error');
+    }
+});
+
+sidebarLogout?.addEventListener('click', async () => {
+    await signOut(auth);
+});
+
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        authWrapper?.classList.add('hidden');
+        appContainer?.classList.remove('hidden');
+        loadYear('year1');
+    } else {
+        appContainer?.classList.add('hidden');
+        authWrapper?.classList.remove('hidden');
+    }
+});
+
+// --- DEFAULT SUBJECTS ---
+const defaultSubjects = {
+    year1: {
+        firstSemester: [
+            { name: "Introduction to Computing", courseNum: "ITP111" },
+            { name: "Computer Programming I", courseNum: "ITP112" },
+            { name: "Understanding the Self", courseNum: "GE1" },
+            { name: "Purposive Communication", courseNum: "GE2" },
+            { name: "Mathematics in the Modern World", courseNum: "GE3" },
+            { name: "The Contemporary World", courseNum: "GE8" },
+            { name: "Komunikasyon sa Akademikong Filipino", courseNum: "FIL1" },
+            { name: "Self Testing Act, Gymnasium & Physical Fitness", courseNum: "PE1" },
+            { name: "National Service Training Program 1", courseNum: "NSTP1" }
+        ],
+        secondSemester: [
+            { name: "Introduction to Human Computer Interaction", courseNum: "ITP121" },
+            { name: "Computer Programming II", courseNum: "ITP122" },
+            { name: "Discrete Mathematics", courseNum: "ITP123" },
+            { name: "Integrative Programming and Technologies I", courseNum: "ITP124" },
+            { name: "Science Technology & Society", courseNum: "GE5" },
+            { name: "Pagbasa at Pagsulat sa Ibat-ibang Disiplina", courseNum: "FIL2A" },
+            { name: "Rhythmic Activities", courseNum: "PE2" },
+            { name: "National Service Training Program II", courseNum: "NSTP2" }
+        ]
+    },
+    year2: {
+        firstSemester: [
+            { name: "Data Structures & Algorithms", courseNum: "ITP211" },
+            { name: "Computer Programming III", courseNum: "ITP212" },
+            { name: "Statistics & Probability", courseNum: "ITP213" },
+            { name: "Digital Logic Design", courseNum: "ITP214" },
+            { name: "Ethics in Computing", courseNum: "GE6" },
+            { name: "Technical Writing", courseNum: "GE7" },
+            { name: "Physical Education III", courseNum: "PE3" },
+            { name: "National Service Training Program III", courseNum: "NSTP3" }
+        ],
+        secondSemester: [
+            { name: "Database Management Systems", courseNum: "ITP221" },
+            { name: "Computer Networks I", courseNum: "ITP222" },
+            { name: "Web Development I", courseNum: "ITP223" },
+            { name: "Operating Systems", courseNum: "ITP224" },
+            { name: "Social Science Elective", courseNum: "GE9" },
+            { name: "Physical Education IV", courseNum: "PE4" },
+            { name: "National Service Training Program IV", courseNum: "NSTP4" }
+        ]
+    },
+    year3: {
+        firstSemester: [
+            { name: "Software Engineering I", courseNum: "ITP311" },
+            { name: "Computer Networks II", courseNum: "ITP312" },
+            { name: "Mobile Application Development", courseNum: "ITP313" },
+            { name: "Data Mining & Analytics", courseNum: "ITP314" },
+            { name: "Technical Elective I", courseNum: "TE1" },
+            { name: "General Education Elective I", courseNum: "GE10" }
+        ],
+        secondSemester: [
+            { name: "Software Engineering II", courseNum: "ITP321" },
+            { name: "Cybersecurity Fundamentals", courseNum: "ITP322" },
+            { name: "Cloud Computing", courseNum: "ITP323" },
+            { name: "Capstone Project I", courseNum: "ITP324" },
+            { name: "Technical Elective II", courseNum: "TE2" },
+            { name: "General Education Elective II", courseNum: "GE11" }
+        ]
+    },
+    year4: {
+        firstSemester: [
+            { name: "Capstone Project II", courseNum: "ITP411" },
+            { name: "Advanced Topics in IT", courseNum: "ITP412" },
+            { name: "Internship / On-the-Job Training", courseNum: "ITP413" },
+            { name: "Technical Elective III", courseNum: "TE3" },
+            { name: "General Education Elective III", courseNum: "GE12" }
+        ],
+        secondSemester: [
+            { name: "Professional Practice & Ethics", courseNum: "ITP421" },
+            { name: "Emerging Technologies", courseNum: "ITP422" },
+            { name: "Capstone Finalization", courseNum: "ITP423" },
+            { name: "Technical Elective IV", courseNum: "TE4" },
+            { name: "General Education Elective IV", courseNum: "GE13" }
+        ]
+    }
+};
+
+// --- FIRESTORE STORAGE ---
+const storage = {
+    async getYear(yearKey) {
+        try {
+            const yearCollection = collection(db, 'curriculum', yearKey, 'students');
+            const snapshot = await getDocs(yearCollection);
+            const students = {};
+            snapshot.forEach(doc => {
+                students[doc.id] = doc.data();
+            });
+            return { students };
+        } catch(e) {
+            console.log('Firestore read error:', e);
+            return { students: {} };
+        }
+    },
+
+    async addStudent(yearKey, name) {
+        try {
+            if (!defaultSubjects[yearKey]) throw new Error('Invalid year key');
+
+            const sem1 = defaultSubjects[yearKey].firstSemester.map(s => ({
+                sub: s.name, courseNum: s.courseNum, grade: ""
+            }));
+            const sem2 = defaultSubjects[yearKey].secondSemester.map(s => ({
+                sub: s.name, courseNum: s.courseNum, grade: ""
+            }));
+
+            const studentRef = doc(db, 'curriculum', yearKey, 'students', name);
+            await setDoc(studentRef, {
+                semester1: sem1,
+                semester2: sem2
+            });
+
+            return true;
+        } catch(e) {
+            console.error('Add student error:', e);
+            throw e;
+        }
+    },
+
+    async deleteStudent(year, name) {
+        try {
+            const studentRef = doc(db, 'curriculum', year, 'students', name);
+            await deleteDoc(studentRef);
+        } catch(e) {
+            console.error('Delete error:', e);
+        }
+    },
+
+    async editStudentName(year, oldName, newName) {
+        try {
+            const oldRef = doc(db, 'curriculum', year, 'students', oldName);
+            const newRef = doc(db, 'curriculum', year, 'students', newName);
+
+            const oldSnap = await getDoc(oldRef);
+            if (oldSnap.exists()) {
+                await setDoc(newRef, oldSnap.data());
+                await deleteDoc(oldRef);
+            }
+        } catch(e) {
+            console.error('Edit name error:', e);
+        }
+    },
+
+    async editGrade(year, student, semester, index, newGrade) {
+        try {
+            const studentRef = doc(db, 'curriculum', year, 'students', student);
+            await updateDoc(studentRef, {
+                [`${semester}[${index}].grade`]: newGrade
+            });
+        } catch(e) {
+            console.error('Grade update error:', e);
+        }
+    },
+
+    async getStudentFullCurriculum(studentName) {
+        const years = ["year1", "year2", "year3", "year4"];
+        const studentData = {};
+
+        for (const year of years) {
+            try {
+                const studentRef = doc(db, 'curriculum', year, 'students', studentName);
+                const snap = await getDoc(studentRef);
+                if (snap.exists()) {
+                    studentData[year] = snap.data();
+                } else {
+                    const sem1 = defaultSubjects[year].firstSemester.map(s => ({
+                        sub: s.name, courseNum: s.courseNum, grade: ""
+                    }));
+                    const sem2 = defaultSubjects[year].secondSemester.map(s => ({
+                        sub: s.name, courseNum: s.courseNum, grade: ""
+                    }));
+                    studentData[year] = { semester1: sem1, semester2: sem2 };
+                }
+            } catch(e) {
+                console.error(`Error getting ${studentName} from ${year}:`, e);
+                const sem1 = defaultSubjects[year].firstSemester.map(s => ({
+                    sub: s.name, courseNum: s.courseNum, grade: ""
+                }));
+                const sem2 = defaultSubjects[year].secondSemester.map(s => ({
+                    sub: s.name, courseNum: s.courseNum, grade: ""
+                }));
+                studentData[year] = { semester1: sem1, semester2: sem2 };
+            }
+        }
+        return studentData;
+    }
+};
+
+// --- UI HANDLERS ---
+const sidebarItems = document.querySelectorAll(".menu-item[data-year]");
+const content = document.getElementById("content");
+const sidebar = document.getElementById("sidebar");
+const toggleBtn = document.getElementById("toggleSidebar");
+const hamburgerOverlay = document.getElementById("hamburgerOverlay");
+let currentYear = "";
+
+if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
+if (hamburgerOverlay) hamburgerOverlay.addEventListener('click', toggleSidebar);
+
+function toggleSidebar() {
+    sidebar?.classList.toggle('collapsed');
+    hamburgerOverlay?.classList.toggle('active');
+}
+
+sidebarItems.forEach((item) => {
+    item.addEventListener("click", async () => {
+        const year = item.dataset.year;
+        if (!year) return;
+        await loadYear(year);
+        document.querySelectorAll('.menu-item[data-year]').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        if (window.innerWidth <= 768) toggleSidebar();
+    });
+});
+
+// --- LOAD YEAR ---
+async function loadYear(yearKey) {
+    if (!content) return;
+    
+    currentYear = yearKey;
+    content.innerHTML = `
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #10b981;"></i>
+            <p>Loading ${yearKey.replace('year', '').toUpperCase()} Year...</p>
+        </div>
+    `;
+
+    try {
+        const yearData = await storage.getYear(yearKey);
+
+        let html = `
+            <div class="content-header">
+                <h1><i class="fas fa-book"></i> ${yearKey.replace('year', '').toUpperCase()} YEAR</h1>
+                <button class="btn btn-success" onclick="window.promptAddStudent()">
+                    <i class="fas fa-user-plus"></i> Add Student
+                </button>
+            </div>
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search" style="color: #10b981; font-size: 1.2rem;"></i>
+                    <input type="text" id="searchInput" placeholder="Search students..." onkeyup="window.searchStudents()">
+                </div>
+            </div>
+        `;
+
+        const students = yearData.students ? Object.keys(yearData.students) : [];
+        if (students.length === 0) {
+            html += `<div class="no-data">No students yet. <strong>Click "Add Student" to get started!</strong></div>`;
+        } else {
+            html += '<div id="studentsList">';
+            students.forEach(st => {
+                html += `
+                    <div class="student-card" data-student="${st}" onclick="window.showStudent('${yearKey}', '${st}')">
+                    <div class="student-name">
+                        <i class="fas fa-user-circle" style="color: #10b981;"></i> 
+                        ${st}
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary btn-small" onclick="event.stopPropagation(); window.editStudentName('${yearKey}', '${st}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger btn-small" onclick="event.stopPropagation(); window.deleteStudent('${yearKey}', '${st}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            });
+            html += '</div>';
+        }
+
+        content.innerHTML = html;
+    } catch(e) {
+        content.innerHTML = `
+            <div class="no-data">
+                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #ef4444;"></i>
+                <p>Error loading data</p>
+                <p>Check Firestore rules (F12 Console for details)</p>
+            </div>
+        `;
+    }
+}
+
+// --- STUDENT UI FUNCTIONS ---
+window.searchStudents = function() {
+    const input = document.getElementById('searchInput')?.value.toLowerCase();
+    const cards = document.querySelectorAll('.student-card');
+    cards.forEach(card => {
+        const name = card.dataset.student?.toLowerCase();
+        card.classList.toggle('hidden', !name?.includes(input));
+    });
+};
+
+window.promptAddStudent = async function() {
+    if (!currentYear) return;
+    
+    const { value: name } = await Swal?.fire({
+        title: `Add New Student to ${currentYear.replace('year', '').toUpperCase()} Year`,
+        input: "text",
+        inputPlaceholder: "Enter full student name",
+        showCancelButton: true,
+        confirmButtonText: 'Add Student',
+        cancelButtonText: 'Cancel'
+    });
+
+    if (!name?.trim()) return;
+
+    Swal?.fire({
+        title: `Adding student to ${currentYear.replace('year', '').toUpperCase()} Year...`,
+        allowOutsideClick: false,
+        didOpen: () => Swal?.showLoading()
+    });
+
+    try {
+        await storage.addStudent(currentYear, name.trim());
+        await loadYear(currentYear);
+        Swal?.fire('Success!', `Student "${name}" added to ${currentYear.replace('year', '').toUpperCase()} Year only!`, 'success');
+    } catch(e) {
+        Swal?.fire('Error!', 'Failed to add student. Check console (F12).', 'error');
+        console.error(e);
+    }
+};
+
+window.deleteStudent = async function(year, name) {
+    const result = await Swal?.fire({
+        title: `Delete ${name}?`,
+        text: "This will remove the student from this year only.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: 'Yes, delete!',
+        cancelButtonText: 'Cancel'
+    });
+
+    if (result.isConfirmed) {
+        await storage.deleteStudent(year, name);
+        await loadYear(year);
+        Swal?.fire('Deleted!', 'Student removed from this year.', 'success');
+    }
+};
+
+window.editStudentName = async function(year, oldName) {
+    const { value: newName } = await Swal?.fire({
+        title: "Edit Student Name",
+        input: "text",
+        inputValue: oldName,
+        inputPlaceholder: "Enter new name",
+        showCancelButton: true,
+        confirmButtonText: 'Update Name',
+        cancelButtonText: 'Cancel'
+    });
+
+    if (!newName || newName.trim() === oldName) return;
+
+    await storage.editStudentName(year, oldName, newName.trim());
+    await loadYear(year);
+};
+
+window.showStudent = async function(year, student) {
+    Swal?.fire({
+        title: 'Loading student curriculum...',
+        allowOutsideClick: false,
+        didOpen: () => Swal?.showLoading()
+    });
+
+    try {
+        const studentData = await storage.getStudentFullCurriculum(student);
+
+        let html = `
+            <div class="content-header">
+                <div>
+                    <h1><i class="fas fa-user-graduate"></i> ${student}</h1>
+                    <h3>Complete Curriculum (All Years)</h3>
+                </div>
+                <button class="btn btn-secondary" onclick="loadYear('${year}')">
+                    <i class="fas fa-arrow-left"></i> Back to Students
+                </button>
+            </div>
+        `;
+
+        ['year1','year2','year3','year4'].forEach(yearKey => {
+            const yearTitle = yearKey.replace('year','').toUpperCase();
+            const data = studentData[yearKey];
+
+            html += `<div class="year-section"><h3><i class="fas fa-book"></i> ${yearTitle} Year</h3>`;
+
+            ['semester1','semester2'].forEach((sem, idxS) => {
+                html += `
+                    <div class="semester-section">
+                    <h4><i class="fas fa-calendar-alt"></i> ${sem === 'semester1' ? 'First' : 'Second'} Semester</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Subject</th>
+                                <th>Grade</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                data[sem].forEach((subj, idx) => {
+                    html += `
+                        <tr>
+                            <td>${subj.courseNum}</td>
+                            <td>${subj.sub}</td>
+                            <td>
+                                <input type="text" value="${subj.grade}" onchange="window.updateGrade('${yearKey}', '${student}', '${sem}', ${idx}, this.value)">
+                            </td>
+                        </tr>
+                    `;
+                });
+                html += `</tbody></table></div>`;
+            });
+
+            html += '</div>';
+        });
+
+        Swal?.fire({
+            title: `Curriculum for ${student}`,
+            html: html,
+            width: '90%',
+            showConfirmButton: false,
+            showCloseButton: true,
+            didOpen: () => { }
+        });
+
+    } catch(e) {
+        Swal?.fire('Error!', 'Failed to load student curriculum.', 'error');
+        console.error(e);
+    }
+};
+
+window.updateGrade = async function(year, student, semester, idx, newGrade) {
+    try {
+        await storage.editGrade(year, student, semester, idx, newGrade);
+    } catch(e) {
+        console.error('Failed to update grade:', e);
+    }
+};
+
+// --- INIT ---
+if (authWrapper && appContainer) {
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            authWrapper.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            loadYear('year1');
+        } else {
+            appContainer.classList.add('hidden');
+            authWrapper.classList.remove('hidden');
+        }
+    });
+}
+</script>
+
+</body>
+</html>
